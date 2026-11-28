@@ -107,6 +107,9 @@ Three-tier autofill of an empty QSO's name / QTH / grid / state / country:
 - **Double-click a spot to tune** the radio to it (Tools → Show Spot Index; off by
   default, Settings → TCI). It moves the frequency and, optionally, the mode — never
   transmits.
+- **Wanted Calls** (Tools → Wanted Calls…): name up to three callsigns and a spot for any
+  of them, from any source, flashes and stays on screen with a Tune button, after the
+  spot itself has scrolled away. `G0JKN` also matches `G0JKN/P`; `VP8*` watches a prefix.
 - **"How far?"** button — opens a PSK Reporter map of who's hearing you, filtered to your band
 - **Section map** (Maps menu) — native ARRL/RAC section map, N3FJP-style
 

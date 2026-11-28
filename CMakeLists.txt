@@ -92,6 +92,9 @@ set(SHACKBOOK_SOURCES
     src/SpotData.h
     src/SpotIndex.cpp
     src/SpotIndex.h
+    src/SpotWatch.h
+    src/SpotWatchPanel.cpp
+    src/SpotWatchPanel.h
     src/Band.h
     src/N1mmSpotParser.cpp
     src/N1mmSpotParser.h
@@ -495,6 +498,19 @@ if(SHACKBOOK_TESTS)
     target_include_directories(rigctld_supervisor_test PRIVATE src)
     target_link_libraries(rigctld_supervisor_test PRIVATE Qt6::Core Qt6::Network)
     add_test(NAME rigctld_supervisor_test COMMAND rigctld_supervisor_test)
+
+    # Wanted Calls: the match rule (header-only) and the panel headless.
+    add_executable(spot_watch_test
+        tests/spot_watch_test.cpp
+        src/SpotData.h
+        src/SpotWatch.h
+        src/SpotWatchPanel.cpp
+        src/SpotWatchPanel.h
+    )
+    target_include_directories(spot_watch_test PRIVATE src)
+    target_link_libraries(spot_watch_test PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets)
+    add_test(NAME spot_watch_test COMMAND spot_watch_test)
+    set_tests_properties(spot_watch_test PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
     # SpotNeed.h is header-only and deliberately free of SQL and widgets, so
     # the need rule can be exercised without a database or a GUI (#43).

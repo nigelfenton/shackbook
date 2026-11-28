@@ -12,6 +12,7 @@
 #include "RigctldSupervisor.h"
 #include "SettingsDialog.h"
 #include "SpotIndex.h"
+#include "SpotWatchPanel.h"
 #include "DxClusterClient.h"
 #include "PotaClient.h"
 #include "WsprClient.h"
@@ -461,6 +462,8 @@ MainWindow::MainWindow(QWidget* parent)
 
     buildCwKeyer();
     applyCwKeyerFromSettings();
+    buildSpotWatch();
+    applySpotWatchFromSettings();
 }
 
 void MainWindow::closeEvent(QCloseEvent* event)
@@ -613,6 +616,7 @@ void MainWindow::buildMenus()
     m_actAprsActivity  = toolsMenu->addAction("&APRS Activity…", this, &MainWindow::onShowAprsActivity);
     m_actDxcLog        = toolsMenu->addAction("DX Cluster &Log…", this, &MainWindow::onShowClusterLog);
     m_actSpotIndex     = toolsMenu->addAction("Show Spot &Index…", this, &MainWindow::onShowSpotIndex);
+    m_actSpotWatch     = toolsMenu->addAction("&Wanted Calls…", this, &MainWindow::onShowSpotWatch);
 
     auto* mapsMenu = menuBar()->addMenu("&Maps");
     m_actSectionMap = mapsMenu->addAction("&Section Map (ARRL/RAC)…",
@@ -1710,6 +1714,7 @@ void MainWindow::onSwitchLog()
     refreshStatusBar();
     applyMqttConfigFromSettings();   // a different log may have a different callsign
     applyCwKeyerFromSettings();      // and its own keyer enable and messages
+    applySpotWatchFromSettings();    // and its own wanted calls
 }
 
 void MainWindow::onShowAwards()
@@ -2339,29 +2344,7 @@ void MainWindow::onShowSpotIndex()
                 "Double-click tuning is off - enable it in Settings > TCI."));
             return;
         }
-        // Say WHY nothing happened. A double-click with no visible effect
-        // reads as a broken feature rather than a disconnected radio.
-        if (!m_tci || !m_tci->connected()) {
-            status->setText(QStringLiteral("No radio connected - cannot tune to %1.")
-                                .arg(s.call));
-            return;
-        }
-        if (!m_tci->tuneToMhz(s.freqMhz)) {
-            status->setText(QStringLiteral("Could not tune to %1 MHz.")
-                                .arg(s.freqMhz, 0, 'f', 4));
-            return;
-        }
-        // Mode is best-effort: many spots carry none, and an unrecognised one
-        // leaves the radio's current mode alone rather than guessing.
-        QString note = QStringLiteral("Tuned to %1 - %2 MHz")
-                           .arg(s.call).arg(s.freqMhz, 0, 'f', 4);
-        if (alsoMode && !s.mode.trimmed().isEmpty()) {
-            if (m_tci->setModeString(s.mode))
-                note += QStringLiteral(" (%1)").arg(s.mode.toUpper());
-            else
-                note += QStringLiteral(" - mode not recognised, left unchanged");
-        }
-        status->setText(note);
+        status->setText(tuneToSpot(s, alsoMode));
     });
 
     auto* row = new QHBoxLayout;
@@ -2372,6 +2355,81 @@ void MainWindow::onShowSpotIndex()
     lay->addLayout(row);
 
     dlg->show();
+}
+
+QString MainWindow::tuneToSpot(const SpotData& s, bool alsoMode)
+{
+    // Say WHY nothing happened. A click with no visible effect reads as a
+    // broken feature rather than a disconnected radio.
+    if (!m_tci || !m_tci->connected())
+        return QStringLiteral("No radio connected - cannot tune to %1.").arg(s.call);
+    if (!m_tci->tuneToMhz(s.freqMhz))
+        return QStringLiteral("Could not tune to %1 MHz.").arg(s.freqMhz, 0, 'f', 4);
+    // Mode is best-effort: many spots carry none, and an unrecognised one
+    // leaves the radio's current mode alone rather than guessing.
+    QString note = QStringLiteral("Tuned to %1 - %2 MHz")
+                       .arg(s.call).arg(s.freqMhz, 0, 'f', 4);
+    if (alsoMode && !s.mode.trimmed().isEmpty()) {
+        if (m_tci->setModeString(s.mode))
+            note += QStringLiteral(" (%1)").arg(s.mode.toUpper());
+        else
+            note += QStringLiteral(" - mode not recognised, left unchanged");
+    }
+    return note;
+}
+
+// ── Wanted Calls ────────────────────────────────────────────────────────
+
+void MainWindow::buildSpotWatch()
+{
+    m_spotWatch = new SpotWatchPanel(this);
+
+    // Every source (cluster, POTA, N1MM+/DXLog, WSPR) ends in
+    // SpotIndex::addOrUpdate, so this one connection sees them all.
+    connect(m_spotIndex, &SpotIndex::spotAdded, m_spotWatch,
+            [this](const SpotData& s) { m_spotWatch->offerSpot(s); });
+
+    connect(m_spotWatch, &SpotWatchPanel::callsChanged, this,
+            [this](const QStringList& calls) {
+        if (m_model) m_model->setSetting("SPOT_WATCH_CALLS", calls.join(QLatin1Char(',')));
+        rescanSpotWatch();
+    });
+    connect(m_spotWatch, &SpotWatchPanel::beepChanged, this, [this](bool on) {
+        if (m_model) m_model->setSetting("SPOT_WATCH_BEEP", on ? "1" : "0");
+    });
+    // The Tune button is its own explicit action, so it is not gated by
+    // SPOT_DOUBLECLICK_TUNES (that guards an accidental double-click in a
+    // table). It does honour the "also set the mode" preference.
+    connect(m_spotWatch, &SpotWatchPanel::tuneRequested, this,
+            [this](int slot, const SpotData& s) {
+        const bool alsoMode =
+            m_model && m_model->settingValue("SPOT_DOUBLECLICK_SETS_MODE", "1") == "1";
+        m_spotWatch->setRowNote(slot, tuneToSpot(s, alsoMode));
+    });
+}
+
+void MainWindow::applySpotWatchFromSettings()
+{
+    if (!m_spotWatch || !m_model) return;
+    // Comma-joined and position-preserving: "A,,C" keeps C in the third box.
+    m_spotWatch->setCalls(m_model->settingValue("SPOT_WATCH_CALLS").split(QLatin1Char(',')));
+    m_spotWatch->setBeepEnabled(m_model->settingValue("SPOT_WATCH_BEEP", "0") == "1");
+    rescanSpotWatch();
+}
+
+void MainWindow::rescanSpotWatch()
+{
+    if (!m_spotWatch || !m_spotIndex) return;
+    const auto held = m_spotIndex->snapshot();
+    for (const SpotData& s : held) m_spotWatch->offerSpot(s, /*announce=*/false);
+}
+
+void MainWindow::onShowSpotWatch()
+{
+    if (!m_spotWatch) return;
+    m_spotWatch->show();
+    m_spotWatch->raise();
+    m_spotWatch->activateWindow();
 }
 
 void MainWindow::onShowClusterLog()
