@@ -17,6 +17,7 @@
 #include <QObject>
 #include <QString>
 #include <QUrl>
+#include <QVector>
 
 class QNetworkAccessManager;
 class QNetworkReply;
@@ -37,6 +38,13 @@ public:
 
     bool active() const;
     QString lastError() const { return m_lastError; }
+
+    // Translate one reply body from the feed into spots. Socket-free, so the
+    // translation can be tested without the network. On a body that is not a
+    // JSON array, returns no spots and sets *error; otherwise clears it.
+    // Entries with no activator or no usable frequency are skipped.
+    static QVector<ShackBook::SpotData> spotsFromJson(const QByteArray& body,
+                                                      QString* error = nullptr);
 
 signals:
     void spotReceived(const ShackBook::SpotData& spot);
