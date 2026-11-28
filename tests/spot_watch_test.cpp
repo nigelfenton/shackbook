@@ -1,9 +1,11 @@
 // spot_watch_test — the Wanted Calls match rule and its window.
 //
 //   1. The rule (SpotWatch.h): a plain entry matches the call and its
-//      portable forms but nothing merely similar; a '*' entry is a prefix;
-//      a bare '*' and an empty slot match nothing; changing a call drops the
-//      sighting that belonged to the old one.
+//      portable forms but nothing merely similar; a '*' stands for any run
+//      of characters, anywhere in the entry (starts with, ends with,
+//      contains, gap in the middle); a pattern with fewer than two real
+//      characters and an empty slot match nothing; changing a call drops
+//      the sighting that belonged to the old one.
 //   2. The window, headless (offscreen platform): a matching spot flashes
 //      its row, enables Tune and shows the frequency; a spot nobody asked
 //      for changes nothing; Tune emits exactly the held spot and stops the
@@ -65,6 +67,34 @@ void testRule()
     check(SpotWatch::matches("G0*", "F/G0JKN"), "prefix entry matches through the base call");
     check(!SpotWatch::matches("VP8*", "VP9AA"), "prefix entry does NOT match another prefix");
     check(!SpotWatch::matches("*", "G0JKN"), "a bare * matches nothing");
+
+    // The partly-copied call: a star anywhere.
+    check(SpotWatch::matches("*JTP", "CA2JTP"), "*JTP matches a call ending JTP");
+    check(SpotWatch::matches("*JTP", "CA2JTP/P"), "*JTP matches through the base call of a portable form");
+    check(!SpotWatch::matches("*JTP", "CA2JTPX"), "*JTP does NOT match a call that only contains JTP");
+    check(!SpotWatch::matches("*JTP", "CA2JTQ"), "*JTP does NOT match a different ending");
+    check(SpotWatch::matches("*JTP*", "CA2JTPX"), "*JTP* matches JTP anywhere");
+    check(SpotWatch::matches("*JTP*", "JTP1A"), "*JTP* matches JTP at the start");
+    check(!SpotWatch::matches("*JTP*", "CA2JT"), "*JTP* does NOT match without all three letters");
+    check(SpotWatch::matches("CA*TP", "CA2JTP"), "CA*TP matches across a gap");
+    check(SpotWatch::matches("CA*TP", "CATP"), "... a gap may be empty");
+    check(!SpotWatch::matches("CA*TP", "CA2JTPX"), "CA*TP does NOT match a longer ending");
+    check(!SpotWatch::matches("CA*TP", "XCA2JTP"), "CA*TP does NOT match a longer beginning");
+    check(SpotWatch::matches("C*2*P", "CA2JTP"), "two stars in one pattern work");
+    check(SpotWatch::matches("**JTP", "CA2JTP"), "doubled stars behave as one");
+    check(SpotWatch::matches("*TPT*TP", "ATPTXTP") && !SpotWatch::matches("*TPT*TP", "ATPTP"),
+          "a star that must give characters back still decides correctly");
+    check(!SpotWatch::matches("JTP", "CA2JTP"), "a fragment WITHOUT a star is a whole call, not a pattern");
+
+    // Too little to go on: unusable, and said to be.
+    check(!SpotWatch::matches("*A", "W1AA"), "one real character is too short to match");
+    check(!SpotWatch::matches("V*", "VP8LP"), "... as a prefix too");
+    check(!SpotWatch::matches("**", "G0JKN"), "only stars matches nothing");
+    check(SpotWatch::matches("*AA", "W1AA"), "two real characters is enough");
+    check(!SpotWatch::isUsable("*A") && !SpotWatch::isUsable("*") && !SpotWatch::isUsable(""),
+          "isUsable is false for a too-short pattern, a bare star and an empty slot");
+    check(SpotWatch::isUsable("*AA") && SpotWatch::isUsable("G0JKN") && SpotWatch::isUsable("K"),
+          "isUsable is true for a two-character pattern and for any plain call");
     check(!SpotWatch::matches("", "G0JKN"), "an empty entry matches nothing");
 
     SpotWatch w;
@@ -155,6 +185,20 @@ void testPanel()
           "... and the old call's sighting, colour and note are gone");
     emit edit1->editingFinished();
     check(callsChanged == 1, "leaving the box without a change reports nothing");
+
+    // A pattern entry in the window: the ending only.
+    edit1->setText("*jtp");
+    emit edit1->editingFinished();
+    check(info1->text().contains("not spotted yet"), "a usable pattern reads as watching");
+    check(!p.offerSpot(spot("W1AW", 14.025)), "... an unrelated spot is refused");
+    check(p.offerSpot(spot("CA2JTP", 7.100)), "... a call with that ending is accepted");
+    check(info1->text().contains("CA2JTP") && info1->text().contains("7.1000") && p.isFlashing(0),
+          "... and the row shows the FULL call that was spotted, and flashes");
+    edit1->setText("*p");
+    emit edit1->editingFinished();
+    check(info1->text().contains("too short"), "a too-short pattern says so on its row");
+    check(!p.offerSpot(spot("CA2JTP", 7.100)) && !tune1->isEnabled(),
+          "... and matches nothing");
 
     int beeps = 0;
     QObject::connect(&p, &SpotWatchPanel::beepChanged, [&](bool) { ++beeps; });

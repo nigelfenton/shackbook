@@ -12,8 +12,13 @@
 // tested on its own (tests/spot_watch_test.cpp).
 //
 // Match rule, in order:
-//   • entry ends in '*'  → prefix match against the spot's full call or its
-//     base call ("VP8*" matches VP8LP and VP8LP/P);
+//   • an entry with a '*' is a pattern, each '*' standing for any run of
+//     characters (none included), tried against the spot's full call and
+//     its base call:  "VP8*" starts with, "*JTP" ends with, "*JTP*"
+//     contains, "CA*TP" has a gap. For a call only partly copied.
+//     A pattern needs kMinPatternChars real characters besides its stars,
+//     or it is unusable and matches nothing: "*A" would take every third
+//     spot in a contest and the row would never hold still.
 //   • otherwise exact match on the full call, or on the BASE call, so
 //     "G0JKN" matches G0JKN/P, G0JKN/QRP and F/G0JKN. The reverse does not
 //     hold: an entry of "G0JKN/P" matches only G0JKN/P.
@@ -31,6 +36,7 @@ namespace ShackBook {
 class SpotWatch {
 public:
     static constexpr int kMaxCalls = 3;
+    static constexpr int kMinPatternChars = 2;
 
     struct Entry {
         QString   call;        // normalised; empty = slot unused
@@ -63,16 +69,51 @@ public:
         return best.isEmpty() ? call : best;
     }
 
+    static bool isPattern(const QString& wanted)
+    {
+        return wanted.contains(QLatin1Char('*'));
+    }
+
+    // Can this entry ever match? An empty slot cannot, nor can a pattern
+    // with too few real characters (see the rule above). The window says so
+    // rather than leaving the operator watching a row that will never fire.
+    static bool isUsable(const QString& wanted)
+    {
+        if (wanted.isEmpty()) return false;
+        if (!isPattern(wanted)) return true;
+        return wanted.size() - wanted.count(QLatin1Char('*')) >= kMinPatternChars;
+    }
+
+    // Whole-string match of `text` against `pattern`, where '*' is any run
+    // of characters including none. No other character is special.
+    static bool globMatch(const QString& pattern, const QString& text)
+    {
+        qsizetype p = 0, t = 0, star = -1, mark = 0;
+        while (t < text.size()) {
+            if (p < pattern.size() && pattern[p] == QLatin1Char('*')) {
+                star = p++;
+                mark = t;
+            } else if (p < pattern.size() && pattern[p] == text[t]) {
+                ++p;
+                ++t;
+            } else if (star >= 0) {
+                // Let the last star swallow one more character and retry.
+                p = star + 1;
+                t = ++mark;
+            } else {
+                return false;
+            }
+        }
+        while (p < pattern.size() && pattern[p] == QLatin1Char('*')) ++p;
+        return p == pattern.size();
+    }
+
     // Does one wanted entry match one spotted call? Both already normalised.
     static bool matches(const QString& wanted, const QString& spotted)
     {
-        if (wanted.isEmpty() || spotted.isEmpty()) return false;
-        if (wanted.endsWith(QLatin1Char('*'))) {
-            const QString prefix = wanted.left(wanted.size() - 1);
-            // A bare "*" would match everything, which is a typo, not a wish.
-            if (prefix.isEmpty()) return false;
-            return spotted.startsWith(prefix) || baseCall(spotted).startsWith(prefix);
-        }
+        if (spotted.isEmpty() || !isUsable(wanted)) return false;
+        if (isPattern(wanted))
+            return globMatch(wanted, spotted) || globMatch(wanted, baseCall(spotted));
         return wanted == spotted || wanted == baseCall(spotted);
     }
 
