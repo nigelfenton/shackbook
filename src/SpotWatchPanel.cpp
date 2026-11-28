@@ -36,8 +36,8 @@ SpotWatchPanel::SpotWatchPanel(QWidget* parent)
 
     auto* hint = new QLabel(QStringLiteral(
         "Type up to three callsigns. A spot for one of them flashes here and "
-        "stays until a newer one replaces it. G0JKN also matches G0JKN/P; "
-        "VP8* matches any call starting VP8."));
+        "stays until a newer one replaces it. G0JKN also matches G0JKN/P. "
+        "Use * for the part you did not copy: VP8*, *JTP, *JTP*, CA*TP."));
     hint->setWordWrap(true);
     hint->setStyleSheet(QStringLiteral("QLabel { color: #6b8099; font-size: 10px; }"));
     outer->addWidget(hint);
@@ -174,6 +174,9 @@ void SpotWatchPanel::refreshRow(int slot)
 
     if (e.call.isEmpty()) {
         r.info->setText(QStringLiteral("-"));
+    } else if (!SpotWatch::isUsable(e.call)) {
+        r.info->setText(QStringLiteral("too short - needs %1 characters besides *")
+                            .arg(SpotWatch::kMinPatternChars));
     } else if (!e.seen) {
         r.info->setText(QStringLiteral("watching - not spotted yet"));
     } else {

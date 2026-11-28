@@ -19,7 +19,10 @@ macOS DMG and attaches them to the GitHub release.
   - The sighting stays on the row, with its frequency, mode, age and spotter, after the spot
     itself has gone. A re-spot on another frequency replaces it.
   - **Tune** moves the radio to the held frequency, and sets the mode when the spot gave one.
-  - `G0JKN` also matches `G0JKN/P` and `F/G0JKN`; a trailing `*` watches a prefix (`VP8*`).
+  - `G0JKN` also matches `G0JKN/P` and `F/G0JKN`.
+  - `*` stands for the part of a call you did not copy, anywhere in the entry: `VP8*` (starts
+    with), `*JTP` (ends with), `*JTP*` (contains), `CA*TP` (gap in the middle). A pattern needs
+    two real characters besides its stars; a shorter one is marked "too short" and matches nothing.
   - The calls are saved with the log.
 
 ## [0.10.0] - 2026-11-21

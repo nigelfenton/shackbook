@@ -109,7 +109,8 @@ Three-tier autofill of an empty QSO's name / QTH / grid / state / country:
   transmits.
 - **Wanted Calls** (Tools → Wanted Calls…): name up to three callsigns and a spot for any
   of them, from any source, flashes and stays on screen with a Tune button, after the
-  spot itself has scrolled away. `G0JKN` also matches `G0JKN/P`; `VP8*` watches a prefix.
+  spot itself has scrolled away. `G0JKN` also matches `G0JKN/P`. Use `*` for the part of a
+  call you did not copy: `VP8*`, `*JTP`, `*JTP*`, `CA*TP`.
 - **"How far?"** button — opens a PSK Reporter map of who's hearing you, filtered to your band
 - **Section map** (Maps menu) — native ARRL/RAC section map, N3FJP-style
 
