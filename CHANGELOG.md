@@ -10,6 +10,18 @@ macOS DMG and attaches them to the GitHub release.
 
 ## [Unreleased]
 
+### Added
+- **Wanted Calls** (Tools → Wanted Calls…): name up to three callsigns and ShackBook watches
+  every spot source for them (DX cluster, POTA, N1MM+/DXLog, WSPR). For a contest, where a
+  spot scrolls out of sight before it can be clicked.
+  - A match flashes the row in two colours for a minute, brings the window to the front, and
+    can beep (off by default).
+  - The sighting stays on the row, with its frequency, mode, age and spotter, after the spot
+    itself has gone. A re-spot on another frequency replaces it.
+  - **Tune** moves the radio to the held frequency, and sets the mode when the spot gave one.
+  - `G0JKN` also matches `G0JKN/P` and `F/G0JKN`; a trailing `*` watches a prefix (`VP8*`).
+  - The calls are saved with the log.
+
 ## [0.10.0] - 2026-11-21
 
 ### Added

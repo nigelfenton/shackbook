@@ -61,6 +61,7 @@ struct SpotData;
 class ICwSender;
 class CwKeyer;
 class CwKeyerPanel;
+class SpotWatchPanel;
 class CwStopKeyFilter;
 struct CwContext;
 namespace Server { class WsjtxAdifReceiver; }
@@ -125,6 +126,7 @@ private slots:
     void purgeStaleSpots();
     void onShowClusterLog();
     void onShowSpotIndex();
+    void onShowSpotWatch();
     // Builds a NeedIndex from the log, resolving each logged CALLSIGN through
     // m_cty — the same instance a spot's call goes through (#43). Built on
     // demand rather than cached: the log changes as QSOs are logged, and a
@@ -205,6 +207,16 @@ private:
     // log switch, never from a QSO save: nothing on the save path touches
     // the keyer.
     void buildCwKeyer();
+    // Wanted Calls (SpotWatchPanel): built once, hidden; fed by every spot
+    // source through SpotIndex::spotAdded. Its calls are per-log settings.
+    void buildSpotWatch();
+    void applySpotWatchFromSettings();
+    // Offer every spot the index already holds, without announcing them:
+    // a call typed in after its spot arrived should still show the sighting.
+    void rescanSpotWatch();
+    // Tune the radio to a spot. Returns a sentence saying what happened,
+    // success or not, for whichever window asked.
+    QString tuneToSpot(const ShackBook::SpotData& s, bool alsoMode);
     void applyCwKeyerFromSettings();
     void refreshCwPanelRadioState();
     // Before the TCI link is closed: a server like AetherSDR can keep sending
@@ -271,6 +283,7 @@ private:
     std::unique_ptr<ICwSender> m_cwSender;
     CwKeyer*                   m_cwKeyer{};
     CwKeyerPanel*              m_cwPanel{};
+    SpotWatchPanel*            m_spotWatch{};
     CwStopKeyFilter*           m_cwStopFilter{};
     QVector<QShortcut*>        m_cwShortcuts;
 
@@ -351,6 +364,7 @@ private:
     QAction* m_actDisconnectTci{};
     QAction* m_actDxcLog{};
     QAction* m_actSpotIndex{};
+    QAction* m_actSpotWatch{};
     QAction* m_actLotw{};
     QAction* m_actNew{};
     QAction* m_actEdit{};
