@@ -22,6 +22,12 @@ macOS DMG and attaches them to the GitHub release.
   - `G0JKN` also matches `G0JKN/P` and `F/G0JKN`; a trailing `*` watches a prefix (`VP8*`).
   - The calls are saved with the log.
 
+### Fixed
+- **POTA spots stayed listed for hours west of UTC.** The POTA feed gives each spot's time in UTC
+  with no zone marker, and it was read as local time. In US Eastern a spot looked five hours
+  newer than it was, so it stayed in the Spot Index about five and a half hours instead of 30
+  minutes. Times with no zone marker are now taken as UTC.
+
 ## [0.10.0] - 2026-11-21
 
 ### Added

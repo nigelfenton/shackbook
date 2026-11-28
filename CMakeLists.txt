@@ -308,6 +308,17 @@ if(SHACKBOOK_TESTS)
     target_link_libraries(wspr_client_test PRIVATE Qt6::Core Qt6::Network)
     add_test(NAME wspr_client_test COMMAND wspr_client_test)
 
+    # The POTA feed's translation into spots, socket-free like the above.
+    add_executable(pota_client_test
+        tests/pota_client_test.cpp
+        src/PotaClient.cpp
+        src/PotaClient.h
+        src/SpotData.h
+    )
+    target_include_directories(pota_client_test PRIVATE src)
+    target_link_libraries(pota_client_test PRIVATE Qt6::Core Qt6::Network)
+    add_test(NAME pota_client_test COMMAND pota_client_test)
+
     add_executable(wspr_settings_test
         tests/wspr_settings_test.cpp
         src/WsprSettings.cpp
