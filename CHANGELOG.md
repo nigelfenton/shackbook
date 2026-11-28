@@ -10,6 +10,8 @@ macOS DMG and attaches them to the GitHub release.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-11-28
+
 ### Added
 - **Wanted Calls** (Tools → Wanted Calls…): name up to three callsigns and ShackBook watches
   every spot source for them (DX cluster, POTA, N1MM+/DXLog, WSPR). For a contest, where a
