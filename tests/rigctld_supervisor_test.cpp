@@ -142,12 +142,12 @@ int main(int argc, char** argv)
             QTcpSocket s;
             QEventLoop loop;
             QObject::connect(&s, &QTcpSocket::connected, [&] {
-                std::printf("DIAG2c   signal connected: peerPort=%u peerAddrNull=%d state=%d\n",
-                            s.peerPort(), s.peerAddress().isNull(), int(s.state()));
+                std::printf("DIAG2c   signal connected: peerPort=%u peerAddrNull=%d state=%d error()=%d\n",
+                            s.peerPort(), s.peerAddress().isNull(), int(s.state()), int(s.error()));
             });
             QObject::connect(&s, &QTcpSocket::errorOccurred, [&](QAbstractSocket::SocketError e) {
-                std::printf("DIAG2c   signal errorOccurred: %d (%s) state=%d\n", int(e),
-                            qPrintable(s.errorString()), int(s.state()));
+                std::printf("DIAG2c   signal errorOccurred: %d (%s) state=%d error()=%d peerAddrNull=%d\n", int(e),
+                            qPrintable(s.errorString()), int(s.state()), int(s.error()), s.peerAddress().isNull());
             });
             QObject::connect(&s, &QTcpSocket::disconnected, [&] {
                 std::printf("DIAG2c   signal disconnected\n");

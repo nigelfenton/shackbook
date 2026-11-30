@@ -149,6 +149,12 @@ jobs:
       - name: Build
         run: cmake --build build-tests
 
+      - name: TEMPORARY diagnostic output (ctest hides it when a test passes)
+        continue-on-error: true
+        run: |
+          ./build-tests/rigctld_supervisor_test | grep -E "DIAG|FAIL|PASSED|FAILED"
+          ./build-tests/rigctld_connection_test | grep -E "DIAG|FAIL|PASSED|FAILED|closed port"
+
       - name: Test
         # Serial on purpose: several tests bind localhost ports.
         run: ctest --test-dir build-tests --output-on-failure
