@@ -1,11 +1,15 @@
 # ShackBook tests: build everything and run the unit tests on every push to
-# main and every pull request.
+# main and every pull request, on Linux, Windows and macOS.
 #
 # WHY THIS EXISTS: release.yml only runs on v* tags and never builds or runs
 # the tests. When Qt SerialPort became a required component (e690440,
 # 2026-08-30) and CI didn't install it, every build failed at Configure for
 # two weeks without anyone noticing (#21). This job fails fast instead. It
 # builds no release packages. See #22.
+#
+# macOS is here for the same reason: release.yml was the only place a Mac
+# build ever ran, so a change that broke it would first show when a version
+# tag was pushed, with the release half made.
 #
 # The registered tests stand up their own localhost servers: no display, no
 # radio, no Hamlib needed. cw_panel_test is the one that links Qt Widgets;
@@ -104,4 +108,42 @@ jobs:
         run: cmake --build build-tests
 
       - name: Test
+        run: ctest --test-dir build-tests --output-on-failure
+
+  macos:
+    # Same runner and the same reasons as build-macos in release.yml: pinned,
+    # not -latest, because Qt 6.8 still links the AGL framework and the newer
+    # image's SDK has dropped it. Move the two together.
+    #
+    # One architecture only, the runner's own (arm64). The tests have to RUN,
+    # and an Intel build could only do that under Rosetta, which hosted
+    # runners do not promise. release.yml still cross-builds the Intel DMG.
+    runs-on: macos-15
+    env:
+      MACOS_DEPLOYMENT_TARGET: '12.0'        # keep in step with release.yml
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: mac
+          target: desktop
+          arch: clang_64
+          modules: 'qtwebsockets qtserialport'
+          cache: true
+
+      - name: Install Ninja
+        run: brew install ninja
+
+      - name: Configure
+        run: |
+          cmake -B build-tests -G Ninja -DCMAKE_BUILD_TYPE=Release -DSHACKBOOK_TESTS=ON -DCMAKE_OSX_DEPLOYMENT_TARGET=$MACOS_DEPLOYMENT_TARGET
+
+      - name: Build
+        run: cmake --build build-tests
+
+      - name: Test
+        # Serial on purpose: several tests bind localhost ports.
         run: ctest --test-dir build-tests --output-on-failure

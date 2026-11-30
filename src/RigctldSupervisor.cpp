@@ -22,7 +22,14 @@ bool RigctldSupervisor::serverAnswering(const QString& host, quint16 port,
     // and anything holding the port collides -- healthy rigctld or not.
     QTcpSocket probe;
     probe.connectToHost(host, port);
-    return probe.waitForConnected(timeoutMs);
+    if (!probe.waitForConnected(timeoutMs)) return false;
+    // "Connected" is not enough on macOS. Measured on macOS 15.8 with Qt
+    // 6.8.3 (the Qt the Mac release ships): a connect to a loopback port with
+    // NOTHING on it comes back connected, 40 times out of 40, while the OS
+    // holds ECONNREFUSED on the socket and getpeername() fails. Believing it
+    // would adopt a rigctld that is not there and never start one. A real
+    // connection has a peer; that false one does not.
+    return !probe.peerAddress().isNull();
 }
 
 QStringList RigctldSupervisor::buildArguments(const QString& model,

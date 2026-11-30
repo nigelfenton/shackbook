@@ -27,6 +27,14 @@ macOS DMG and attaches them to the GitHub release.
   - A is worked out as the mean of the last eight 3-hour values, the 24 hours up to the
     latest K period. NOAA's file gives one 3-hour value per row, which is not the daily A.
 
+### Fixed
+- **macOS: ShackBook no longer mistakes an empty port for a running rigctld.** On a Mac a
+  connection to a local port with nothing on it was reported as connected, so when ShackBook
+  was set to run rigctld itself it adopted a server that was not there and never started
+  one. **Test connection** said "rigctld closed the connection during the test" where it
+  should have said nothing was listening. Found by running the tests on macOS for the first
+  time. Windows and Linux were not affected.
+
 ## [0.11.0] - 2026-11-28
 
 ### Added
