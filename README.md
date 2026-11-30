@@ -111,6 +111,11 @@ Three-tier autofill of an empty QSO's name / QTH / grid / state / country:
   of them, from any source, flashes and stays on screen with a Tune button, after the
   spot itself has scrolled away. `G0JKN` also matches `G0JKN/P`. Use `*` for the part of a
   call you did not copy: `VP8*`, `*JTP`, `*JTP*`, `CA*TP`.
+- **Propagation in plain words** (Tools → Propagation…): solar flux, K, A and the X-ray
+  level, each with a sentence saying what the number means for HF today, and a Good / Fair /
+  Poor rating for every band from 160 m to 10 m, by day and after dark. It is a rule of
+  thumb for the band as a whole, not a forecast for one path. The figures come from the
+  NOAA Space Weather Prediction Center and are fetched only while the window is open.
 - **"How far?"** button — opens a PSK Reporter map of who's hearing you, filtered to your band
 - **Section map** (Maps menu) — native ARRL/RAC section map, N3FJP-style
 
