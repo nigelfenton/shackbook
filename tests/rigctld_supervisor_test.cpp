@@ -15,13 +15,6 @@
 #include <QCoreApplication>
 #include <QFileInfo>
 #include <QTcpServer>
-#include <QTcpSocket>
-#include <QEventLoop>
-#include <QTimer>
-#ifndef _WIN32
-#include <sys/socket.h>
-#include <cerrno>
-#endif
 
 #include <cstdio>
 
@@ -94,72 +87,6 @@ int main(int argc, char** argv)
         sup.stopIfOurs();
         check(stand_in.isListening(),
               "stopIfOurs() leaves an ADOPTED server running");
-    }
-
-
-    // ── TEMPORARY DIAGNOSTIC 2 (PR #57) ──
-    {
-        auto closedPort = [] {
-            QTcpServer probe;
-            probe.listen(QHostAddress::LocalHost, 0);
-            return probe.serverPort();
-        };
-        // (a) synchronous, closed port: what Qt says, and what the OS says.
-        for (int i = 0; i < 3; ++i) {
-            const quint16 port = closedPort();
-            QTcpSocket s;
-            s.connectToHost("127.0.0.1", port);
-            const bool ok = s.waitForConnected(300);
-            int soerr = -1, gpn = -1, gpnErrno = 0;
-#ifndef _WIN32
-            socklen_t len = sizeof(soerr);
-            ::getsockopt(static_cast<int>(s.socketDescriptor()), SOL_SOCKET, SO_ERROR, &soerr, &len);
-            sockaddr_storage ss; socklen_t sl = sizeof(ss);
-            gpn = ::getpeername(static_cast<int>(s.socketDescriptor()), reinterpret_cast<sockaddr*>(&ss), &sl);
-            gpnErrno = errno;
-#endif
-            std::printf("DIAG2a closed port=%u ok=%d state=%d peerPort=%u peerAddrNull=%d SO_ERROR=%d getpeername=%d errno=%d\n",
-                        port, ok, int(s.state()), s.peerPort(), s.peerAddress().isNull(), soerr, gpn, gpnErrno);
-            s.write("f\n");
-            const bool wrote = s.waitForBytesWritten(200);
-            const bool disc = s.state() == QAbstractSocket::UnconnectedState || s.waitForDisconnected(300);
-            std::printf("DIAG2a   after write: wrote=%d disconnected=%d state=%d err=%d (%s)\n",
-                        wrote, disc, int(s.state()), int(s.error()), qPrintable(s.errorString()));
-        }
-        // (b) synchronous, a port that IS listening: the positive control.
-        {
-            QTcpServer live;
-            live.listen(QHostAddress::LocalHost, 0);
-            QTcpSocket s;
-            s.connectToHost("127.0.0.1", live.serverPort());
-            const bool ok = s.waitForConnected(300);
-            std::printf("DIAG2b LIVE port=%u ok=%d state=%d peerPort=%u peerAddrNull=%d\n",
-                        live.serverPort(), ok, int(s.state()), s.peerPort(), s.peerAddress().isNull());
-        }
-        // (c) asynchronous, closed port: which signals fire, in what order.
-        for (int i = 0; i < 2; ++i) {
-            const quint16 port = closedPort();
-            QTcpSocket s;
-            QEventLoop loop;
-            QObject::connect(&s, &QTcpSocket::connected, [&] {
-                std::printf("DIAG2c   signal connected: peerPort=%u peerAddrNull=%d state=%d\n",
-                            s.peerPort(), s.peerAddress().isNull(), int(s.state()));
-            });
-            QObject::connect(&s, &QTcpSocket::errorOccurred, [&](QAbstractSocket::SocketError e) {
-                std::printf("DIAG2c   signal errorOccurred: %d (%s) state=%d\n", int(e),
-                            qPrintable(s.errorString()), int(s.state()));
-            });
-            QObject::connect(&s, &QTcpSocket::disconnected, [&] {
-                std::printf("DIAG2c   signal disconnected\n");
-            });
-            std::printf("DIAG2c async closed port=%u\n", port);
-            s.connectToHost("127.0.0.1", port);
-            QTimer::singleShot(700, &loop, &QEventLoop::quit);
-            loop.exec();
-            std::printf("DIAG2c   after 700 ms: state=%d err=%d\n", int(s.state()), int(s.error()));
-        }
-        std::printf("DIAG2 qVersion=%s\n", qVersion());
-        std::fflush(stdout);
     }
 
     // ── A free port with no rigctld ──────────────────────────────────────

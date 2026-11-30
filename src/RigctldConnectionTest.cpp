@@ -132,6 +132,15 @@ void RigctldConnectionTest::start(const QString& host, quint16 port)
 
 void RigctldConnectionTest::onConnected()
 {
+    // On macOS (measured: 15.8, Qt 6.8.3) a REFUSED loopback connect emits
+    // connected() first, with no peer, and only then errorOccurred(
+    // ConnectionRefusedError). Asking the frequency here would move the
+    // stage on, and the refusal that follows would be reported as "rigctld
+    // closed the connection during the test" when nothing was ever there.
+    // Stay in the connecting stage: the error that follows says "nothing
+    // listening", and if none follows the connect timer says "no answer".
+    if (m_socket->peerAddress().isNull()) return;
+
     // The frequency comes first because it is the question that proves the
     // whole chain: rigctld running, right port, right baud, right model.
     ask(Stage::Freq, QStringLiteral("f"));

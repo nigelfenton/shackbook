@@ -137,27 +137,6 @@ jobs:
       - name: Install Ninja
         run: brew install ninja
 
-      - name: TEMPORARY diagnostic (ephemeral ports)
-        run: |
-          sw_vers
-          sysctl net.inet.ip.portrange.first net.inet.ip.portrange.last net.inet.ip.portrange.hifirst net.inet.ip.portrange.hilast net.inet.ip.portrange.randomized 2>&1 || true
-          python3 - <<'PY'
-          import socket
-          ok=same=refused=other=0
-          seen=[]
-          for i in range(300):
-              p=socket.socket(); p.bind(("127.0.0.1",0)); p.listen(1); port=p.getsockname()[1]; p.close()
-              if i<8: seen.append(port)
-              c=socket.socket(); c.settimeout(0.3)
-              try:
-                  c.connect(("127.0.0.1",port)); ok+=1
-                  if c.getsockname()[1]==port: same+=1
-              except ConnectionRefusedError: refused+=1
-              except Exception as e: other+=1
-              c.close()
-          print("python probe: connected",ok,"self",same,"refused",refused,"other",other,"first ports",seen)
-          PY
-
       - name: Configure
         run: |
           cmake -B build-tests -G Ninja -DCMAKE_BUILD_TYPE=Release -DSHACKBOOK_TESTS=ON -DCMAKE_OSX_DEPLOYMENT_TARGET=$MACOS_DEPLOYMENT_TARGET
