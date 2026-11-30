@@ -226,6 +226,33 @@ int main(int argc, char** argv)
               "the model name is FORGOTTEN on disconnect — no stale attribution");
     }
 
+    // ── Nothing listening at all ────────────────────────────────────────
+    // On macOS Qt reports a refused loopback connect as connected, with no
+    // peer, before the failure arrives (measured on macOS 15.8, Qt 6.8.3 and
+    // 6.10.3; see RigctldSupervisor::serverAnswering). The client must not
+    // pass that on: "connected" here turns the rig indicator on and starts
+    // asking a server that does not exist.
+    {
+        quint16 deadPort = 0;
+        {
+            QTcpServer probe;
+            probe.listen(QHostAddress::LocalHost, 0);
+            deadPort = probe.serverPort();
+        }
+        RigctldClient client;
+        client.setProbeMode(true);          // one attempt is the whole question
+        int saidConnected = 0;
+        QObject::connect(&client, &RigctldClient::connectionChanged, &client,
+                         [&](bool c) { if (c) ++saidConnected; });
+        client.connectToServer(QStringLiteral("127.0.0.1"), deadPort);
+
+        // Windows takes about 2 s to give up on a refused connect.
+        waitFor([&] { return saidConnected > 0; }, 3000);
+        check(saidConnected == 0,
+              "a port with nothing on it is never reported as connected");
+        check(!client.connected(), "and the client ends up not connected");
+    }
+
     std::printf("\n%s (%d failure%s)\n", failures ? "FAILED" : "ALL PASSED",
                 failures, failures == 1 ? "" : "s");
     return failures ? 1 : 0;
