@@ -159,6 +159,16 @@ void RigctldClient::disconnectFromServer()
 
 void RigctldClient::onConnected()
 {
+    // "Connected" is not enough on macOS: a REFUSED loopback connect emits
+    // connected() first, with no peer, and fails a moment later (measured on
+    // macOS 15.8 with Qt 6.8.3 and 6.10.3; see RigctldSupervisor::
+    // serverAnswering). Believing it would light the rig indicator, send a
+    // command to a server that is not there, and reset the retry count so
+    // the backoff never grows. A real connection has a peer; wait for one.
+    // The failure that follows arrives as disconnected(), which schedules
+    // the next attempt as for any lost link.
+    if (m_socket->peerAddress().isNull()) return;
+
     m_reconnectAttempts = 0;
     setConnected(true);
 
