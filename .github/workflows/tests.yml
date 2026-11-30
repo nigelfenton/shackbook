@@ -119,6 +119,11 @@ jobs:
     # and an Intel build could only do that under Rosetta, which hosted
     # runners do not promise. release.yml still cross-builds the Intel DMG.
     runs-on: macos-15
+    # TEMPORARY (PR #57): the same job on two Qt versions, side by side.
+    strategy:
+      fail-fast: false
+      matrix:
+        qt: ['6.8.3', '6.10.3']
     env:
       MACOS_DEPLOYMENT_TARGET: '12.0'        # keep in step with release.yml
     steps:
@@ -127,7 +132,7 @@ jobs:
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
         with:
-          version: ${{ env.QT_VERSION }}
+          version: ${{ matrix.qt }}
           host: mac
           target: desktop
           arch: clang_64
