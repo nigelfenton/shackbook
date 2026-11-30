@@ -15,6 +15,8 @@
 #include <QCoreApplication>
 #include <QFileInfo>
 #include <QTcpServer>
+#include <QTcpSocket>
+#include <QElapsedTimer>
 
 #include <cstdio>
 
@@ -87,6 +89,33 @@ int main(int argc, char** argv)
         sup.stopIfOurs();
         check(stand_in.isListening(),
               "stopIfOurs() leaves an ADOPTED server running");
+    }
+
+
+    // ── TEMPORARY DIAGNOSTIC (PR #57): what does a just-closed port do here? ──
+    {
+        int connected = 0, selfConn = 0;
+        for (int i = 0; i < 40; ++i) {
+            quint16 port = 0;
+            {
+                QTcpServer probe;
+                probe.listen(QHostAddress::LocalHost, 0);
+                port = probe.serverPort();
+            }
+            QTcpSocket s;
+            QElapsedTimer t; t.start();
+            s.connectToHost("127.0.0.1", port);
+            const bool ok = s.waitForConnected(300);
+            if (ok) { ++connected; if (s.localPort() == port) ++selfConn; }
+            if (i < 6 || ok)
+                std::printf("DIAG %2d port=%u ok=%d ms=%lld err=%d (%s) local=%u peer=%u state=%d\n",
+                            i, port, ok, static_cast<long long>(t.elapsed()),
+                            static_cast<int>(s.error()), qPrintable(s.errorString()),
+                            s.localPort(), s.peerPort(), static_cast<int>(s.state()));
+        }
+        std::printf("DIAG summary: %d of 40 connected, %d of those local port == target port\n",
+                    connected, selfConn);
+        std::fflush(stdout);
     }
 
     // ── A free port with no rigctld ──────────────────────────────────────
