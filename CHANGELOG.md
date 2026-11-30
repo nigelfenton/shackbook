@@ -34,6 +34,9 @@ macOS DMG and attaches them to the GitHub release.
   one. **Test connection** said "rigctld closed the connection during the test" where it
   should have said nothing was listening. Found by running the tests on macOS for the first
   time. Windows and Linux were not affected.
+- **macOS: the rig no longer shows as connected when rigctld is not running.** The same
+  false "connected" reached the live rigctld link, which turned the rig indicator on for
+  a moment at every retry and kept the retry delay from growing.
 
 ## [0.11.0] - 2026-11-28
 
