@@ -225,8 +225,6 @@ int main(int argc, char** argv)
             deadPort = probe.serverPort();
         }
         const auto r = runTest(QStringLiteral("127.0.0.1"), deadPort);
-        std::printf("DIAG3 closed port outcome=%d message=%s\n", r ? int(r->outcome) : -99,
-                    r ? qPrintable(describeRigctldTest(*r)) : "(none)");
         check(r && r->outcome == Outcome::NotListening, "a closed port is 'nothing listening'");
         if (r) check(describeRigctldTest(*r).contains(QStringLiteral("rigctld doesn't appear to be running")),
                      "and the message says rigctld isn't running there");

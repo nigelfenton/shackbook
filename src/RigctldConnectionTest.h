@@ -87,6 +87,8 @@ private:
     QTimer*     m_timer{nullptr};
     Stage       m_stage{Stage::Idle};
     bool        m_running{false};
+    // macOS reported connected() with no peer: a refusal in disguise.
+    bool        m_connectedWithoutPeer{false};
     // Generous because Windows retries a refused connection for about 2 s before
     // reporting it; a shorter wait would call a stopped rigctld "no answer".
     int         m_connectMs{5000};

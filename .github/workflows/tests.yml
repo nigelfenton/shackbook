@@ -119,11 +119,6 @@ jobs:
     # and an Intel build could only do that under Rosetta, which hosted
     # runners do not promise. release.yml still cross-builds the Intel DMG.
     runs-on: macos-15
-    # TEMPORARY (PR #57): the same job on two Qt versions, side by side.
-    strategy:
-      fail-fast: false
-      matrix:
-        qt: ['6.8.3', '6.10.3']
     env:
       MACOS_DEPLOYMENT_TARGET: '12.0'        # keep in step with release.yml
     steps:
@@ -132,7 +127,7 @@ jobs:
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
         with:
-          version: ${{ matrix.qt }}
+          version: ${{ env.QT_VERSION }}
           host: mac
           target: desktop
           arch: clang_64
@@ -148,12 +143,6 @@ jobs:
 
       - name: Build
         run: cmake --build build-tests
-
-      - name: TEMPORARY diagnostic output (ctest hides it when a test passes)
-        continue-on-error: true
-        run: |
-          ./build-tests/rigctld_supervisor_test | grep -E "DIAG|FAIL|PASSED|FAILED"
-          ./build-tests/rigctld_connection_test | grep -E "DIAG|FAIL|PASSED|FAILED|closed port"
 
       - name: Test
         # Serial on purpose: several tests bind localhost ports.

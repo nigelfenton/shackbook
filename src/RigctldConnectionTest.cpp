@@ -125,6 +125,7 @@ void RigctldConnectionTest::start(const QString& host, quint16 port)
     m_result.port = port;
     m_rxBuf.clear();
     m_running = true;
+    m_connectedWithoutPeer = false;
     m_stage = Stage::Connecting;
     m_timer->start(m_connectMs);
     m_socket->connectToHost(host, port);
@@ -132,14 +133,19 @@ void RigctldConnectionTest::start(const QString& host, quint16 port)
 
 void RigctldConnectionTest::onConnected()
 {
-    // On macOS (measured: 15.8, Qt 6.8.3) a REFUSED loopback connect emits
-    // connected() first, with no peer, and only then errorOccurred(
-    // ConnectionRefusedError). Asking the frequency here would move the
-    // stage on, and the refusal that follows would be reported as "rigctld
-    // closed the connection during the test" when nothing was ever there.
-    // Stay in the connecting stage: the error that follows says "nothing
-    // listening", and if none follows the connect timer says "no answer".
-    if (m_socket->peerAddress().isNull()) return;
+    // On macOS (measured on 15.8 with Qt 6.8.3 and with 6.10.3) a REFUSED
+    // loopback connect emits connected() first, with no peer, while the OS
+    // already holds ECONNREFUSED on the socket. Asking the frequency here
+    // would move the stage on, and the failure that follows would read as
+    // "rigctld closed the connection during the test" when nothing was ever
+    // there. So stay in the connecting stage and remember it: whatever
+    // failure follows is that refusal, under whichever error code Qt gives
+    // it (it was not ConnectionRefusedError here). If nothing follows, the
+    // connect timer still says "no answer".
+    if (m_socket->peerAddress().isNull()) {
+        m_connectedWithoutPeer = true;
+        return;
+    }
 
     // The frequency comes first because it is the question that proves the
     // whole chain: rigctld running, right port, right baud, right model.
@@ -231,7 +237,8 @@ void RigctldConnectionTest::onSocketError()
     const auto err = m_socket->error();
 
     if (m_stage == Stage::Connecting) {
-        if (err == QAbstractSocket::ConnectionRefusedError) finish(O::NotListening);
+        if (err == QAbstractSocket::ConnectionRefusedError || m_connectedWithoutPeer)
+            finish(O::NotListening);
         else if (err == QAbstractSocket::HostNotFoundError) finish(O::HostNotFound);
         else finish(O::NoAnswer);
         return;
