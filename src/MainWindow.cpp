@@ -13,6 +13,8 @@
 #include "SettingsDialog.h"
 #include "SpotIndex.h"
 #include "SpotWatchPanel.h"
+#include "PropagationPanel.h"
+#include "SolarClient.h"
 #include "DxClusterClient.h"
 #include "PotaClient.h"
 #include "WsprClient.h"
@@ -464,6 +466,7 @@ MainWindow::MainWindow(QWidget* parent)
     applyCwKeyerFromSettings();
     buildSpotWatch();
     applySpotWatchFromSettings();
+    buildPropagation();
 }
 
 void MainWindow::closeEvent(QCloseEvent* event)
@@ -617,6 +620,7 @@ void MainWindow::buildMenus()
     m_actDxcLog        = toolsMenu->addAction("DX Cluster &Log…", this, &MainWindow::onShowClusterLog);
     m_actSpotIndex     = toolsMenu->addAction("Show Spot &Index…", this, &MainWindow::onShowSpotIndex);
     m_actSpotWatch     = toolsMenu->addAction("&Wanted Calls…", this, &MainWindow::onShowSpotWatch);
+    m_actPropagation   = toolsMenu->addAction("&Propagation…", this, &MainWindow::onShowPropagation);
 
     auto* mapsMenu = menuBar()->addMenu("&Maps");
     m_actSectionMap = mapsMenu->addAction("&Section Map (ARRL/RAC)…",
@@ -2430,6 +2434,34 @@ void MainWindow::onShowSpotWatch()
     m_spotWatch->show();
     m_spotWatch->raise();
     m_spotWatch->activateWindow();
+}
+
+// ── Propagation ─────────────────────────────────────────────────────────
+
+void MainWindow::buildPropagation()
+{
+    m_propagation = new PropagationPanel(this);
+    m_solar       = new SolarClient(this);
+
+    // Fetch only while the window is open: a log that never opens it never
+    // contacts NOAA.
+    connect(m_propagation, &PropagationPanel::shown,  m_solar, [this] { m_solar->start(); });
+    connect(m_propagation, &PropagationPanel::hidden, m_solar, &SolarClient::stop);
+    connect(m_propagation, &PropagationPanel::refreshRequested,
+            m_solar, &SolarClient::refresh);
+    connect(m_solar, &SolarClient::updated, m_propagation,
+            [this](const SolarData& data, const QString& error) {
+        m_propagation->setData(data);
+        m_propagation->setFetchError(error);
+    });
+}
+
+void MainWindow::onShowPropagation()
+{
+    if (!m_propagation) return;
+    m_propagation->show();
+    m_propagation->raise();
+    m_propagation->activateWindow();
 }
 
 void MainWindow::onShowClusterLog()

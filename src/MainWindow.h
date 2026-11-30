@@ -62,6 +62,8 @@ class ICwSender;
 class CwKeyer;
 class CwKeyerPanel;
 class SpotWatchPanel;
+class PropagationPanel;
+class SolarClient;
 class CwStopKeyFilter;
 struct CwContext;
 namespace Server { class WsjtxAdifReceiver; }
@@ -127,6 +129,7 @@ private slots:
     void onShowClusterLog();
     void onShowSpotIndex();
     void onShowSpotWatch();
+    void onShowPropagation();
     // Builds a NeedIndex from the log, resolving each logged CALLSIGN through
     // m_cty — the same instance a spot's call goes through (#43). Built on
     // demand rather than cached: the log changes as QSOs are logged, and a
@@ -214,6 +217,7 @@ private:
     // Offer every spot the index already holds, without announcing them:
     // a call typed in after its spot arrived should still show the sighting.
     void rescanSpotWatch();
+    void buildPropagation();
     // Tune the radio to a spot. Returns a sentence saying what happened,
     // success or not, for whichever window asked.
     QString tuneToSpot(const ShackBook::SpotData& s, bool alsoMode);
@@ -284,6 +288,10 @@ private:
     CwKeyer*                   m_cwKeyer{};
     CwKeyerPanel*              m_cwPanel{};
     SpotWatchPanel*            m_spotWatch{};
+    // Propagation window and its NOAA fetch. The fetch runs only while the
+    // window is open.
+    PropagationPanel*          m_propagation{};
+    SolarClient*               m_solar{};
     CwStopKeyFilter*           m_cwStopFilter{};
     QVector<QShortcut*>        m_cwShortcuts;
 
@@ -365,6 +373,7 @@ private:
     QAction* m_actDxcLog{};
     QAction* m_actSpotIndex{};
     QAction* m_actSpotWatch{};
+    QAction* m_actPropagation{};
     QAction* m_actLotw{};
     QAction* m_actNew{};
     QAction* m_actEdit{};
