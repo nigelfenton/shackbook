@@ -95,6 +95,11 @@ set(SHACKBOOK_SOURCES
     src/SpotWatch.h
     src/SpotWatchPanel.cpp
     src/SpotWatchPanel.h
+    src/PropagationExplain.h
+    src/PropagationPanel.cpp
+    src/PropagationPanel.h
+    src/SolarClient.cpp
+    src/SolarClient.h
     src/Band.h
     src/N1mmSpotParser.cpp
     src/N1mmSpotParser.h
@@ -522,6 +527,42 @@ if(SHACKBOOK_TESTS)
     target_link_libraries(spot_watch_test PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets)
     add_test(NAME spot_watch_test COMMAND spot_watch_test)
     set_tests_properties(spot_watch_test PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+    # Propagation: the explainer rules (header-only) and the window headless.
+    add_executable(propagation_test
+        tests/propagation_test.cpp
+        src/PropagationExplain.h
+        src/PropagationPanel.cpp
+        src/PropagationPanel.h
+    )
+    target_include_directories(propagation_test PRIVATE src)
+    target_link_libraries(propagation_test PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets)
+    add_test(NAME propagation_test COMMAND propagation_test)
+    set_tests_properties(propagation_test PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+    # The NOAA space-weather replies' translation into figures, socket-free.
+    add_executable(solar_client_test
+        tests/solar_client_test.cpp
+        src/SolarClient.cpp
+        src/SolarClient.h
+        src/PropagationExplain.h
+    )
+    target_include_directories(solar_client_test PRIVATE src)
+    target_link_libraries(solar_client_test PRIVATE Qt6::Core Qt6::Network)
+    add_test(NAME solar_client_test COMMAND solar_client_test)
+
+    # Bench tool, not a test: fetches the REAL NOAA files and prints what the
+    # Propagation window makes of them. Not add_test'd — it needs the network.
+    add_executable(solar_live_probe
+        tests/solar_live_probe.cpp
+        src/SolarClient.cpp
+        src/SolarClient.h
+        src/PropagationExplain.h
+        src/PropagationPanel.cpp
+        src/PropagationPanel.h
+    )
+    target_include_directories(solar_live_probe PRIVATE src)
+    target_link_libraries(solar_live_probe PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network)
 
     # SpotNeed.h is header-only and deliberately free of SQL and widgets, so
     # the need rule can be exercised without a database or a GUI (#43).

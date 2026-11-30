@@ -10,6 +10,23 @@ macOS DMG and attaches them to the GitHub release.
 
 ## [Unreleased]
 
+### Added
+- **Propagation** (Tools → Propagation…): the space-weather numbers with an explanation,
+  for operators who see "SFI 102, K 1" and want to know what to do about it.
+  - Solar flux, K, A and the X-ray level, each with a word (moderate, quiet, minor storm)
+    and a sentence saying what it means for HF today.
+  - Every band from 160 m to 10 m is rated Good, Fair or Poor, by day and after dark, with
+    a "best by day / best after dark" line. Flux sets the starting rating; K 4 or more and
+    an M or X class flare mark it down, and the text says when they have.
+  - A figure that is too old to act on is marked `(old)` and not used: a flare reading from
+    two hours ago does not mark today's bands down.
+  - It is a rule of thumb for the band as a whole, and the window says so. It does not know
+    where the other station is, the hour, the season or your antenna.
+  - The figures come from the NOAA Space Weather Prediction Center (no account needed) and
+    are fetched every 15 minutes, only while the window is open.
+  - A is worked out as the mean of the last eight 3-hour values, the 24 hours up to the
+    latest K period. NOAA's file gives one 3-hour value per row, which is not the daily A.
+
 ## [0.11.0] - 2026-11-28
 
 ### Added
