@@ -714,4 +714,27 @@ if(SHACKBOOK_TESTS)
     target_include_directories(radio_attribution_test PRIVATE src)
     target_link_libraries(radio_attribution_test PRIVATE Qt6::Core Qt6::Sql)
     add_test(NAME radio_attribution_test COMMAND radio_attribution_test)
+
+    # An open Session Map or Grid Map follows a log switch: the dialog is
+    # built on a model, the model is re-opened on another file, and nothing
+    # calls refresh() by hand.
+    add_executable(maps_log_switch_test
+        tests/maps_log_switch_test.cpp
+        src/SessionMapDialog.cpp
+        src/SessionMapDialog.h
+        src/GridMapDialog.cpp
+        src/GridMapDialog.h
+        src/QsoSession.cpp
+        src/QsoSession.h
+        src/WorldMap.h
+        src/LogbookModel.cpp
+        src/LogbookModel.h
+        src/AdifReader.cpp
+        src/AdifReader.h
+        src/Qso.h
+    )
+    target_include_directories(maps_log_switch_test PRIVATE src)
+    target_link_libraries(maps_log_switch_test PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Sql)
+    add_test(NAME maps_log_switch_test COMMAND maps_log_switch_test)
+    set_tests_properties(maps_log_switch_test PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endif()

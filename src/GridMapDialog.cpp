@@ -239,6 +239,15 @@ GridMapDialog::GridMapDialog(LogbookModel* model, QWidget* parent)
     connect(m_model, &LogbookModel::qsoAdded,   this, &GridMapDialog::refresh);
     connect(m_model, &LogbookModel::qsoUpdated, this, &GridMapDialog::refresh);
     connect(m_model, &LogbookModel::qsoDeleted, this, &GridMapDialog::refresh);
+    // The window stays open across File -> Switch Operator / Log, which
+    // re-opens this same model on another file. The band and mode chosen
+    // for the old log go back to All: the new log may not have them, and
+    // refresh() filters by the choice it finds before it refills the lists.
+    connect(m_model, &LogbookModel::logOpened, this, [this] {
+        { const QSignalBlocker b(m_bandFilter); m_bandFilter->setCurrentIndex(0); }
+        { const QSignalBlocker b(m_modeFilter); m_modeFilter->setCurrentIndex(0); }
+        refresh();
+    });
 
     refresh();
 }

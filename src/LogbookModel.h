@@ -178,6 +178,11 @@ signals:
     void qsoUpdated(qint64 id);
     void qsoDeleted(qint64 id);
     void settingChanged(const QString& key);
+    // open() succeeded: the model now answers for this file. Switching
+    // operator re-opens the SAME model on another log, so a window that
+    // stays open across the switch must listen for this or it goes on
+    // showing the log that was left.
+    void logOpened();
 
 private:
     bool migrateSchema();
