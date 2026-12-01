@@ -10,6 +10,8 @@ macOS DMG and attaches them to the GitHub release.
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-01
+
 ### Added
 - **Propagation** (Tools → Propagation…): the space-weather numbers with an explanation,
   for operators who see "SFI 102, K 1" and want to know what to do about it.
