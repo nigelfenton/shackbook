@@ -193,6 +193,7 @@ QString PropagationPanel::whenText(const QDateTime& at, const QDateTime& now)
 void PropagationPanel::setData(const SolarData& d, const QDateTime& nowUtc)
 {
     m_outlook = Propagation::explain(d, nowUtc);
+    m_haveFigure = d.hasSfi() || d.hasKp() || d.hasA() || d.hasXray();
     const Propagation::Outlook& o = m_outlook;
 
     auto old = [&o](const char* name) {
@@ -240,12 +241,7 @@ void PropagationPanel::setData(const SolarData& d, const QDateTime& nowUtc)
 void PropagationPanel::setFetchError(const QString& errorOrEmpty)
 {
     const QString at = QDateTime::currentDateTimeUtc().toString(QStringLiteral("HH:mm"));
-    if (errorOrEmpty.isEmpty())
-        m_status->setText(QStringLiteral("Fetched %1 UTC.").arg(at));
-    else
-        m_status->setText(QStringLiteral("Fetch at %1 UTC failed for %2. "
-                                         "Showing the last figures received.")
-                              .arg(at, errorOrEmpty));
+    m_status->setText(Propagation::fetchStatusText(at, errorOrEmpty, m_haveFigure));
 }
 
 void PropagationPanel::showEvent(QShowEvent* event)

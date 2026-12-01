@@ -58,18 +58,20 @@ public:
 
 signals:
     // One per fetch round, when all three replies are in. `data` holds the
-    // newest figure known for each field; errorOrEmpty names what failed.
+    // newest figure known for each field; errorOrEmpty says what failed, in
+    // the short words the status line shows (Propagation::fetchFailureText).
     void updated(const ShackBook::SolarData& data, const QString& errorOrEmpty);
 
 private:
     enum Kind { Flux, Kp, Xray };
+    static constexpr int kKinds = 3;
     void fetch(Kind kind, const char* path);
     void onReply(Kind kind, QNetworkReply* reply);
 
     QNetworkAccessManager* m_nam{nullptr};
     QTimer*                m_pollTimer{nullptr};
     int                    m_pending{0};
-    QStringList            m_errors;
+    QString                m_failed[kKinds];   // this round: why each file failed, empty if it did not
     SolarData              m_data;
 };
 

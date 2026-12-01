@@ -69,6 +69,7 @@ private:
     QLabel* m_status{nullptr};
     QPushButton* m_refresh{nullptr};
     Propagation::Outlook m_outlook;
+    bool m_haveFigure{false};         // any figure at all, old or not
 };
 
 } // namespace ShackBook

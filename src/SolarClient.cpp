@@ -94,7 +94,7 @@ void SolarClient::stop()
 void SolarClient::refresh()
 {
     if (m_pending > 0) return;     // previous round still running
-    m_errors.clear();
+    for (QString& f : m_failed) f.clear();
     m_pending = 3;
     fetch(Flux, "products/summary/10cm-flux.json");
     fetch(Kp,   "products/noaa-planetary-k-index.json");
@@ -124,7 +124,15 @@ void SolarClient::onReply(Kind kind, QNetworkReply* reply)
 
     QString error;
     if (reply->error() != QNetworkReply::NoError) {
-        error = reply->errorString();
+        // The transfer timeout aborts the reply, which Qt reports as
+        // "Operation canceled": nothing else here cancels one.
+        error = Propagation::fetchReasonText(
+            reply->error() == QNetworkReply::OperationCanceledError
+                || reply->error() == QNetworkReply::TimeoutError,
+            reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt(),
+            reply->attribute(QNetworkRequest::HttpReasonPhraseAttribute).toString(),
+            reply->errorString(),
+            reply->request().url().toString());
     } else {
         const QByteArray body = reply->readAll();
         switch (kind) {
@@ -134,10 +142,17 @@ void SolarClient::onReply(Kind kind, QNetworkReply* reply)
         }
     }
     if (!error.isEmpty())
-        m_errors << QStringLiteral("%1: %2").arg(QLatin1String(names[kind]), error);
+        m_failed[kind] = error;
 
-    if (--m_pending == 0)
-        emit updated(m_data, m_errors.join(QStringLiteral("; ")));
+    if (--m_pending == 0) {
+        // In file order, not reply order, so the same failure reads the
+        // same way every time.
+        QVector<Propagation::FetchFailure> failed;
+        for (int k = 0; k < kKinds; ++k)
+            if (!m_failed[k].isEmpty())
+                failed.append({ QLatin1String(names[k]), m_failed[k] });
+        emit updated(m_data, Propagation::fetchFailureText(failed, kKinds));
+    }
 }
 
 // [{"flux":102,"time_tag":"2026-11-29T20:00:00"}]
