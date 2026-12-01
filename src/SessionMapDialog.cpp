@@ -239,6 +239,11 @@ SessionMapDialog::SessionMapDialog(LogbookModel* model, QWidget* parent)
     connect(m_nextBtn, &QPushButton::clicked, this,
             [this] { showSession(m_current - 1); });
 
+    // The window stays open across File -> Switch Operator / Log, which re-opens this
+    // same model on another file. Without this, Previous / Next go on
+    // walking the sessions of the log that was left.
+    connect(m_model, &LogbookModel::logOpened, this, &SessionMapDialog::refresh);
+
     refresh();
 }
 

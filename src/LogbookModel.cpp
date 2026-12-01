@@ -183,6 +183,7 @@ bool LogbookModel::open(const QString& path)
     }
 
     maybeWeeklyBackup();
+    emit logOpened();
     return true;
 }
 

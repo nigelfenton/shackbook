@@ -10,6 +10,12 @@ macOS DMG and attaches them to the GitHub release.
 
 ## [Unreleased]
 
+### Fixed
+- **Session Map and Grid Map follow a log switch.** With either map left open, File →
+  Switch Operator / Log left it showing the log you had come from: on the Session Map,
+  Previous and Next went on walking that log's sessions. Both now re-read the log as soon
+  as the switch is made, and the Grid Map's band and mode filters go back to All.
+
 ## [0.12.0] - 2026-12-01
 
 ### Added
