@@ -400,5 +400,75 @@ inline Outlook explain(const SolarData& d, const QDateTime& now)
     return o;
 }
 
+// ── The status line under the ratings ──────────────────────────────────────
+//
+// What the window says about the last fetch. These are words for an operator
+// on a bad network day, so they are short: no address, and one reason said
+// once when all three files failed the same way.
+
+// Why one file could not be fetched. `errorString` is the network library's
+// own text, which for a refused request is
+// "Error transferring https://… - server replied: Service Unavailable":
+// the address is ours and says nothing, so it is never shown.
+inline QString fetchReasonText(bool timedOut, int httpStatus, const QString& httpReason,
+                               const QString& errorString, const QString& url)
+{
+    if (timedOut)
+        return QStringLiteral("no answer from the server");
+    if (httpStatus >= 400) {
+        const QString reason = httpReason.trimmed();
+        return reason.isEmpty()
+                   ? QStringLiteral("the server replied %1").arg(httpStatus)
+                   : QStringLiteral("the server replied %1 %2").arg(httpStatus).arg(reason);
+    }
+    QString s = errorString;
+    if (!url.isEmpty()) s.remove(url);
+    s = s.simplified();
+    return s.isEmpty() ? QStringLiteral("unknown error") : s;
+}
+
+struct FetchFailure {
+    QString what;                     // "solar flux", "K index", "X-ray"
+    QString why;                      // from fetchReasonText, or a parse error
+};
+
+// One round's failures as one phrase. `fetched` is how many files the round
+// asked for. Every file failing for one reason gives the reason alone;
+// otherwise the files are grouped by reason, in the order given.
+inline QString fetchFailureText(const QVector<FetchFailure>& failed, int fetched)
+{
+    if (failed.isEmpty()) return QString();
+
+    QStringList reasons;              // distinct, first seen first
+    for (const FetchFailure& f : failed)
+        if (!reasons.contains(f.why)) reasons << f.why;
+
+    if (reasons.size() == 1 && failed.size() >= fetched)
+        return reasons.first();
+
+    QStringList groups;
+    for (const QString& why : reasons) {
+        QStringList names;
+        for (const FetchFailure& f : failed)
+            if (f.why == why) names << f.what;
+        groups << QStringLiteral("%1 (%2)").arg(names.join(QStringLiteral(" and ")), why);
+    }
+    return groups.join(QStringLiteral("; "));
+}
+
+// The whole status line. `hhmm` is the UTC time of the fetch, `failure` is
+// fetchFailureText (empty for success) and `haveFigure` says whether the
+// window holds any figure at all: "the last figures received" is only true
+// when there are some.
+inline QString fetchStatusText(const QString& hhmm, const QString& failure, bool haveFigure)
+{
+    if (failure.isEmpty())
+        return QStringLiteral("Fetched %1 UTC.").arg(hhmm);
+    return QStringLiteral("Fetch at %1 UTC failed: %2. %3")
+        .arg(hhmm, failure,
+             haveFigure ? QStringLiteral("Showing the last figures received.")
+                        : QStringLiteral("No figures received yet."));
+}
+
 } // namespace Propagation
 } // namespace ShackBook

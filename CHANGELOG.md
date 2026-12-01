@@ -24,6 +24,9 @@ macOS DMG and attaches them to the GitHub release.
     where the other station is, the hour, the season or your antenna.
   - The figures come from the NOAA Space Weather Prediction Center (no account needed) and
     are fetched every 15 minutes, only while the window is open.
+  - When a fetch fails the window keeps the last figures and says why in a few words
+    ("the server replied 503 Service Unavailable", "no answer from the server"). If no
+    figures have arrived yet it says so.
   - A is worked out as the mean of the last eight 3-hour values, the 24 hours up to the
     latest K period. NOAA's file gives one 3-hour value per row, which is not the daily A.
 

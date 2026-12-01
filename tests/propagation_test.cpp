@@ -314,10 +314,12 @@ void testWindow()
 
     panel.setFetchError(QString());
     check(labelText(panel, "propStatus").startsWith("Fetched "), "a good fetch says when");
-    panel.setFetchError(QStringLiteral("K index: Host not found"));
-    check(labelText(panel, "propStatus").contains("failed for K index: Host not found")
-              && labelText(panel, "propStatus").contains("last figures received"),
-          "a failed fetch names what failed and says the figures are the last ones");
+    // No figures on show here (taken away just above), so the line must not
+    // claim to be showing any. testStatusLine covers the window with figures.
+    panel.setFetchError(QStringLiteral("K index (Host not found)"));
+    check(labelText(panel, "propStatus").contains("failed: K index (Host not found).")
+              && labelText(panel, "propStatus").endsWith("No figures received yet."),
+          "a failed fetch names what failed and does not claim figures it has not got");
 
     int shown = 0, hidden = 0, refresh = 0;
     QObject::connect(&panel, &PropagationPanel::shown,  [&] { ++shown; });
@@ -335,6 +337,73 @@ void testWindow()
     check(hidden == 1, "hiding it tells the owner, which stops the fetch");
 }
 
+// The status line: short, no address, and honest about having no figures.
+void testStatusLine()
+{
+    std::printf("\n-- the status line --\n");
+    const QString url = QStringLiteral("https://services.swpc.noaa.gov/products/summary/10cm-flux.json");
+
+    const QString http = fetchReasonText(false, 503, QStringLiteral("Service Unavailable"),
+        QStringLiteral("Error transferring %1 - server replied: Service Unavailable").arg(url), url);
+    check(http == QStringLiteral("the server replied 503 Service Unavailable"),
+          "an HTTP failure gives the status and its words");
+    check(!http.contains(QStringLiteral("http")), "and never the address");
+    check(fetchReasonText(false, 404, QString(), QStringLiteral("x"), url)
+              == QStringLiteral("the server replied 404"),
+          "an HTTP failure with no words gives the status alone");
+    check(fetchReasonText(true, 0, QString(), QStringLiteral("Operation canceled"), url)
+              == QStringLiteral("no answer from the server"),
+          "a timeout says there was no answer, not 'Operation canceled'");
+    check(fetchReasonText(false, 0, QString(), QStringLiteral("Connection closed"), url)
+              == QStringLiteral("Connection closed"),
+          "any other network failure keeps the library's words");
+    check(fetchReasonText(false, 0, QString(), QStringLiteral("Could not reach %1 today").arg(url), url)
+              == QStringLiteral("Could not reach today"),
+          "with the address taken out of them");
+    check(!fetchReasonText(false, 0, QString(), QString(), url).isEmpty(),
+          "an empty reason is still named");
+
+    const QString a = QStringLiteral("the server replied 503 Service Unavailable");
+    const QString b = QStringLiteral("Connection closed");
+    check(fetchFailureText({}, 3).isEmpty(), "no failures, no text");
+    check(fetchFailureText({ { "solar flux", a }, { "K index", a }, { "X-ray", a } }, 3) == a,
+          "all three failing the same way gives the reason once");
+    check(fetchFailureText({ { "K index", a } }, 3) == QStringLiteral("K index (%1)").arg(a),
+          "one failing names it");
+    check(fetchFailureText({ { "solar flux", a }, { "X-ray", a } }, 3)
+              == QStringLiteral("solar flux and X-ray (%1)").arg(a),
+          "two failing the same way share one reason");
+    check(fetchFailureText({ { "solar flux", a }, { "K index", b }, { "X-ray", a } }, 3)
+              == QStringLiteral("solar flux and X-ray (%1); K index (%2)").arg(a, b),
+          "different reasons are grouped, each said once");
+
+    check(fetchStatusText(QStringLiteral("04:00"), QString(), true) == QStringLiteral("Fetched 04:00 UTC."),
+          "a good fetch gives the time");
+    check(fetchStatusText(QStringLiteral("04:00"), a, true)
+              == QStringLiteral("Fetch at 04:00 UTC failed: %1. Showing the last figures received.").arg(a),
+          "a failed fetch with figures on show says they are the last received");
+    check(fetchStatusText(QStringLiteral("04:00"), a, false)
+              == QStringLiteral("Fetch at 04:00 UTC failed: %1. No figures received yet.").arg(a),
+          "a failed FIRST fetch does not claim to show figures");
+
+    // The window picks the right ending from what it holds.
+    PropagationPanel panel;
+    auto* status = panel.findChild<QLabel*>(QStringLiteral("propStatus"));
+    panel.setData(SolarData{}, kNow);
+    panel.setFetchError(a);
+    check(status && status->text().endsWith(QStringLiteral("No figures received yet.")),
+          "window with no figures: a failure says none were received");
+    panel.setData(fresh(102, 1, 3.4e-7), kNow);
+    panel.setFetchError(a);
+    check(status && status->text().endsWith(QStringLiteral("Showing the last figures received.")),
+          "window with figures: a failure says it shows the last ones");
+    check(status && !status->text().contains(QStringLiteral("http")),
+          "and the status line carries no address");
+    panel.setFetchError(QString());
+    check(status && status->text().startsWith(QStringLiteral("Fetched ")),
+          "a good fetch afterwards clears the failure");
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -348,6 +417,7 @@ int main(int argc, char** argv)
     testMissing();
     testSentences();
     testWindow();
+    testStatusLine();
 
     std::printf("\n%s (%d failure%s)\n", failures ? "FAILED" : "ALL PASSED",
                 failures, failures == 1 ? "" : "s");
