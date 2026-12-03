@@ -58,10 +58,12 @@ Name: "desktopicon"; Description: "Create a &desktop shortcut"; \
     GroupDescription: "Additional icons:"; Flags: unchecked
 
 [Files]
-; Recurse the entire windeployqt staging directory into {app}.  Skip the
-; bundled VC redist installer — Inno Setup itself handles redist via the
-; [Run] section below if we ever need it; bundling the .exe inside the
-; install dir just clutters Program Files.
+; Recurse the entire windeployqt staging directory into {app}.  The staging
+; directory carries the Visual C++ runtime DLLs themselves (vcruntime140.dll,
+; vcruntime140_1.dll, msvcp140*.dll; release.yml copies them in), so the app
+; starts on a PC with no runtime installed and this per-user installer never
+; needs admin rights.  Skip Microsoft's vc_redist.x64.exe: nothing runs it and
+; it only clutters the install dir.
 Source: "{#StagingDir}\*"; DestDir: "{app}"; \
     Excludes: "vc_redist.x64.exe"; \
     Flags: ignoreversion recursesubdirs createallsubdirs

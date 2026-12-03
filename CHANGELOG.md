@@ -10,7 +10,12 @@ macOS DMG and attaches them to the GitHub release.
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-02
+
 ### Fixed
+- **The Windows installer and zip now carry the Visual C++ runtime.** On a PC that had never
+  had the runtime installed, ShackBook stopped at start with "VCRUNTIME140_1.dll was not
+  found". The runtime DLLs are now installed next to ShackBook.exe; no admin rights needed.
 - **Session Map and Grid Map follow a log switch.** With either map left open, File →
   Switch Operator / Log left it showing the log you had come from: on the Session Map,
   Previous and Next went on walking that log's sessions. Both now re-read the log as soon
