@@ -89,6 +89,19 @@ jobs:
               Copy-Item build\vc_redist.x64.exe $stage\
           }
 
+          # The Visual C++ runtime DLLs themselves, next to the exe. windeployqt
+          # only leaves Microsoft's vc_redist.x64.exe, which nothing runs, so on a
+          # PC with no runtime installed ShackBook stopped at "VCRUNTIME140_1.dll
+          # was not found". The loose DLLs need no admin rights, which the
+          # per-user installer does not have. VCToolsRedistDir comes from vcvars64.
+          $crt = Get-ChildItem "$env:VCToolsRedistDir\x64" -Directory -Filter 'Microsoft.VC*.CRT' |
+                 Select-Object -First 1
+          if (-not $crt) { throw "No Microsoft.VC*.CRT folder under $env:VCToolsRedistDir\x64" }
+          Copy-Item "$($crt.FullName)\*.dll" $stage\
+          foreach ($dll in 'vcruntime140.dll','vcruntime140_1.dll','msvcp140.dll') {
+              if (-not (Test-Path "$stage\$dll")) { throw "$dll missing from the staged app" }
+          }
+
           # Plugin directories created by windeployqt.
           $pluginDirs = @('platforms','sqldrivers','styles','imageformats',
                           'iconengines','tls','networkinformation','generic')
